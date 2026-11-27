@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analyse VSL</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235b5bd6'/><path d='M12 9.5v13l11-6.5z' fill='white'/></svg>">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- =============================================================== BIBLIOTHÈQUE -->
+<section id="vue-biblio" class="vue" hidden>
+  <header class="biblio-tete">
+    <div class="marque"><span class="logo"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5z" fill="currentColor"/></svg></span>Analyse VSL</div>
+    <button class="bouton fantome" id="bouton-reglages">Réglages</button>
+  </header>
+  <main class="biblio">
+    <h1>Décortique une VSL.</h1>
+    <p class="biblio-intro">Colle le lien de la vidéo (X, YouTube, Vimeo, Facebook, une page de vente…). L'app la télécharge, la transcrit sur ton Mac et la traduit. Si le lien est une page de vente, elle est capturée aussi. Tu regardes la vidéo, tu commentes au timecode, tu annotes le texte et la landing, et tu sors une fiche PDF.</p>
+    <form id="form-lien" class="champ-lien">
+      <input id="lien" type="url" placeholder="https://x.com/…/status/…" autocomplete="off" required>
+      <button class="bouton principal" type="submit">Analyser</button>
+    </form>
+    <p id="erreur-lien" class="erreur-ligne" hidden></p>
+    <h2 class="biblio-sous" id="titre-liste" hidden>Tes analyses</h2>
+    <div class="biblio-outils" id="biblio-outils" hidden>
+      <input id="recherche" type="search" placeholder="Chercher : titre, auteur, lien, tes remarques…" aria-label="Chercher dans tes analyses" autocomplete="off">
+      <select id="tri" class="choix" aria-label="Trier les analyses">
+        <option value="recentes">Les plus récentes</option>
+        <option value="titre">Titre (A à Z)</option>
+        <option value="duree">Les plus longues</option>
+      </select>
+      <span id="compteur-liste" class="compteur-liste" role="status"></span>
+    </div>
+    <div id="liste" class="cartes"></div>
+  </main>
+</section>
+
+<!-- =============================================================== ESPACE D'ANALYSE -->
+<section id="vue-analyse" class="vue" hidden>
+  <header class="barre">
+    <button class="bouton fantome" id="retour" title="Toutes les analyses">
+      <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Analyses
+    </button>
+    <div class="barre-titre">
+      <div id="a-titre" class="a-titre"></div>
+      <div id="a-sous" class="a-sous"></div>
+    </div>
+    <span id="etat-sauvegarde" class="etat-sauvegarde"></span>
+    <div class="aide-zone">
+      <button class="bouton fantome rond-aide" id="bouton-aide" aria-label="Aide : les raccourcis clavier" aria-controls="aide-raccourcis" aria-expanded="false" title="Les raccourcis clavier (?)">?</button>
+      <div id="aide-raccourcis" class="aide-bulle" role="region" aria-label="Raccourcis clavier" hidden>
+        <h3>Raccourcis</h3>
+        <dl>
+          <dt><kbd>Espace</kbd></dt><dd>Lecture / pause</dd>
+          <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Reculer / avancer de 5 secondes</dd>
+          <dt><kbd>C</kbd></dt><dd>Commenter à ce moment</dd>
+          <dt><kbd>V</kbd></dt><dd>Outil Sélection</dd>
+          <dt><kbd>H</kbd></dt><dd>Outil Surligner</dd>
+          <dt><kbd>N</kbd></dt><dd>Outil Note</dd>
+          <dt><kbd>T</kbd></dt><dd>Outil Texte</dd>
+          <dt><kbd>P</kbd></dt><dd>Outil Stylo</dd>
+          <dt><kbd>M</kbd></dt><dd>Outil Marqueur</dd>
+          <dt><kbd>F</kbd></dt><dd>Outil Formes</dd>
+          <dt><kbd>E</kbd></dt><dd>Outil Gomme</dd>
+          <dt><kbd>Suppr</kbd></dt><dd>Supprimer l'objet choisi</dd>
+          <dt><kbd>⌘Z</kbd></dt><dd>Annuler</dd>
+          <dt><kbd>⇧⌘Z</kbd></dt><dd>Refaire</dd>
+          <dt><kbd>Échap</kbd></dt><dd>Fermer une fenêtre, annuler, revenir à la sélection</dd>
+          <dt><kbd>?</kbd></dt><dd>Afficher ou masquer cette aide</dd>
+        </dl>
+      </div>
+    </div>
+    <span id="etat-swipe" class="etat-swipe"></span>
+    <a class="bouton fantome" id="apercu-fiche" target="_blank" title="Voir la fiche avant de la télécharger">Aperçu</a>
+    <button class="bouton" id="bouton-enregistrer" title="Te filme en train de commenter cette analyse">
+      <span class="point-rec" aria-hidden="true">●</span><span>Enregistrer</span>
+    </button>
+    <button class="bouton" id="bouton-swipe" title="Range cette analyse dans ton OS Copywriting (a-moi/swipe-vsl)">
+      <svg viewBox="0 0 24 24"><path d="M5 4h14v16l-7-4-7 4z"/></svg><span>Ranger dans mon swipe</span>
+    </button>
+    <button class="bouton principal" id="bouton-pdf">
+      <svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Fiche PDF</span>
+    </button>
+  </header>
+
+  <div id="a-progression" class="progression" hidden>
+    <div class="progression-carte">
+      <div class="etapes" id="etapes"></div>
+      <p id="prog-detail" class="prog-detail"></p>
+      <button class="bouton principal" id="relancer" hidden>Relancer l'analyse</button>
+    </div>
+  </div>
+
+  <div id="a-espace" class="espace" hidden>
+    <!-- --------------------------------------------------- colonne vidéo -->
+    <aside class="col-video">
+      <div class="video-cadre"><video id="video" controls preload="metadata" playsinline></video></div>
+      <div class="frise" id="frise" title="Tes repères : clique pour y aller">
+        <div class="frise-fond"><div class="frise-lecture" id="frise-lecture"></div></div>
+      </div>
+      <div class="video-actions">
+        <button class="bouton principal" id="bouton-commenter" title="Mettre la vidéo en pause et commenter ce moment (touche C)">
+          <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg>
+          <span>Commenter à <b id="temps-courant">00:00</b></span>
+        </button>
+        <select id="vitesse" class="choix" title="Vitesse de lecture">
+          <option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2×</option>
+        </select>
+        <label class="bascule" title="Le transcript défile avec la vidéo">
+          <input type="checkbox" id="suivre" checked><span></span>Suivre le texte
+        </label>
+      </div>
+
+      <div class="onglets">
+        <button class="onglet actif" data-onglet="commentaires">Commentaires vidéo <span class="pastille" id="n-commentaires">0</span></button>
+        <button class="onglet" data-onglet="notes">Notes du texte <span class="pastille" id="n-notes">0</span></button>
+        <button class="onglet" data-onglet="videos">Mes vidéos <span class="pastille" id="n-videos">0</span></button>
+      </div>
+      <div class="liste-panneau" id="panneau-commentaires">
+        <div id="composeur" class="composeur" hidden>
+          <div class="composeur-tete"><span class="puce-tc" id="composeur-tc">00:00</span><span>Ton commentaire</span></div>
+          <textarea id="composeur-texte" rows="3" placeholder="Ce que tu remarques à ce moment-là…"></textarea>
+          <div class="composeur-pied"><span class="aide">Entrée pour enregistrer · Maj+Entrée pour aller à la ligne · Échap pour annuler</span>
+            <button class="bouton petit" id="composeur-annuler">Annuler</button><button class="bouton principal petit" id="composeur-ok">Enregistrer</button></div>
+        </div>
+        <div id="liste-commentaires"></div>
+        <p class="vide" id="vide-commentaires">Mets la vidéo en pause où tu veux et appuie sur <kbd>C</kbd> : ton commentaire se cale sur le timecode.</p>
+      </div>
+      <div class="liste-panneau" id="panneau-notes" hidden>
+        <div id="liste-notes"></div>
+        <p class="vide" id="vide-notes">Surligne un passage du transcript, pose une note, écris ou dessine : tout se retrouve ici, dans l'ordre du texte.</p>
+      </div>
+      <div class="liste-panneau" id="panneau-videos" hidden>
+        <div id="liste-videos"></div>
+        <p class="vide" id="vide-videos">Pas encore de vidéo : clique sur « Enregistrer » pour te filmer en train de commenter cette analyse.</p>
+      </div>
+    </aside>
+
+    <!-- --------------------------------------------------- colonne document -->
+    <main class="col-doc">
+      <div class="barre-doc">
+        <div class="segments" id="choix-doc">
+          <button data-doc="transcript" class="actif">Transcript</button>
+          <button data-doc="landing">Landing <span class="pastille" id="n-landing" hidden></span></button>
+        </div>
+        <span id="landing-info" class="landing-info"></span>
+        <button class="bouton fantome petit" id="landing-refaire" hidden title="Photographie à nouveau la page (tant que tu ne l'as pas annotée)">Refaire la capture</button>
+        <a class="bouton fantome petit" id="landing-page" target="_blank" rel="noopener" hidden>Ouvrir la page</a>
+        <button class="bouton petit" id="landing-pdf" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Landing en PDF</span></button>
+      </div>
+      <div class="outils" id="outils">
+        <div class="groupe-outils">
+          <button class="outil actif" data-outil="selection" aria-label="Sélection" title="Sélectionner du texte, déplacer un objet (V)"><svg viewBox="0 0 24 24"><path d="M6 3l12 9-5.5 1L16 20l-2.5 1-3-7L6 18z"/></svg></button>
+          <button class="outil" data-outil="surligner" aria-label="Surligner" title="Surligner : sélectionne du texte, il se surligne (H)"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5L11 18l-5 1 1-5zM4 21h16"/></svg></button>
+          <button class="outil" data-outil="note" aria-label="Note" title="Note : clique sur la page pour poser une note (N)"><svg viewBox="0 0 24 24"><path d="M5 4h14v11l-5 5H5zM14 20v-5h5M8.5 9h7M8.5 12.5h4"/></svg></button>
+          <button class="outil" data-outil="texte" aria-label="Texte" title="Texte : clique sur la page pour écrire (T)"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg></button>
+          <button class="outil" data-outil="stylo" aria-label="Stylo" title="Stylo : dessine à main levée (P)"><svg viewBox="0 0 24 24"><path d="M16.5 3.5l4 4L8 20H4v-4zM14 6l4 4"/></svg></button>
+          <button class="outil" data-outil="marqueur" aria-label="Marqueur" title="Marqueur : trait large et transparent (M)"><svg viewBox="0 0 24 24"><path d="M9 14l-4 4v2h5l3-3M9 14l7.5-9.5 4 4L11 16zM9 14l2 2"/></svg></button>
+          <button class="outil" data-outil="forme" aria-label="Formes" title="Formes : flèche, cadre, cercle (F)"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M19 5h-7M19 5v7"/></svg></button>
+          <button class="outil" data-outil="gomme" aria-label="Gomme" title="Gomme : efface un dessin, une forme, un texte ou une note (E)"><svg viewBox="0 0 24 24"><path d="M8.5 20H20M4.6 15.4l9.9-9.9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8z"/></svg></button>
+        </div>
+        <div class="options-outil" id="options-outil"></div>
+        <div class="groupe-outils droite">
+          <button class="outil" id="annuler" aria-label="Annuler" title="Annuler (⌘Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+          <button class="outil" id="refaire" aria-label="Refaire" title="Refaire (⇧⌘Z)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+          <span class="separateur"></span>
+          <button class="outil" id="zoom-moins" aria-label="Dézoomer" title="Dézoomer"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+          <button class="zoom-valeur" id="zoom-valeur" aria-label="Ajuster à la largeur" title="Ajuster à la largeur">100 %</button>
+          <button class="outil" id="zoom-plus" aria-label="Zoomer" title="Zoomer"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+      </div>
+      <div id="alerte" class="alerte" hidden></div>
+      <div class="visionneuse" id="visionneuse">
+        <div id="landing-vide" class="landing-vide" hidden>
+          <p id="landing-message"></p>
+          <form id="form-landing" class="champ-lien">
+            <input id="lien-landing" type="url" placeholder="https://la-page-de-vente.com" autocomplete="off" required>
+            <button class="bouton principal" type="submit">Capturer la landing</button>
+          </form>
+        </div>
+        <div class="pages" id="pages">
+          <div class="doc-pages" id="pages-transcript"></div>
+          <div class="doc-pages masque" id="pages-landing"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- =============================================================== ENREGISTREUR -->
+<div id="panneau-enregistrer" class="modale" hidden>
+  <div class="modale-carte" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="enr-titre">
+    <header class="modale-tete">
+      <h2 id="enr-titre">Enregistrer une vidéo</h2>
+      <button class="icone" id="enr-fermer" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="segments enr-modes" id="enr-mode">
+      <button type="button" data-mode="onglet" class="actif" title="Filme cet onglet : l'analyse, la VSL et ce que tu écris dessus">Cet onglet</button>
+      <button type="button" data-mode="ecran" title="Filme tout ton écran">Écran entier</button>
+      <button type="button" data-mode="camera" title="Filme seulement ta caméra">Caméra seule</button>
+    </div>
+    <div class="enr-appareils">
+      <label>Caméra<select id="enr-camera" class="choix"></select></label>
+      <label>Micro<select id="enr-micro" class="choix"></select></label>
+    </div>
+    <div class="enr-apercu">
+      <video id="enr-apercu" muted autoplay playsinline></video>
+      <div class="jauge enr-jauge"><b>Micro</b><div class="jauge-piste"><i id="enr-jauge-micro"></i></div></div>
+    </div>
+    <label class="bascule" id="enr-bulle-etiquette"><input type="checkbox" id="enr-bulle" checked><span></span>Bulle caméra</label>
+    <p id="enr-disque" class="enr-note" hidden></p>
+    <p id="enr-message" class="enr-message" role="alert" hidden></p>
+    <div id="enr-son" class="enr-question" hidden>
+      <p id="enr-son-texte"></p>
+      <div class="enr-actions"><button type="button" class="bouton fantome" id="enr-son-non">Annuler</button><button type="button" class="bouton" id="enr-son-oui">Lancer quand même</button></div>
+    </div>
+    <div id="enr-demarrer" class="enr-question" hidden>
+      <p>Chrome veut un clic de ta part pour ouvrir la petite fenêtre de commande : clique sur Démarrer.</p>
+      <div class="enr-actions"><button type="button" class="bouton principal" id="enr-demarrer-bouton">Démarrer</button></div>
+    </div>
+    <div class="enr-actions" id="enr-lancement"><button type="button" class="bouton principal" id="enr-lancer" disabled>Lancer</button></div>
+  </div>
+</div>
+
+<div id="revue-video" class="modale" hidden>
+  <div class="modale-carte rev-carte" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="rev-titre-fenetre">
+    <header class="modale-tete">
+      <h2 id="rev-titre-fenetre">Ta vidéo</h2>
+      <button class="icone" id="rev-fermer" title="Fermer : la vidéo reste dans la liste, à décider" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <video id="rev-lecteur" controls playsinline></video>
+    <p id="rev-erreur" class="enr-message" hidden></p>
+    <div id="rev-champs" class="rev-champs">
+      <label class="rev-ligne">Titre<input type="text" id="rev-titre" maxlength="120" autocomplete="off"></label>
+    </div>
+    <div class="enr-actions"><button type="button" class="bouton" id="rev-refaire">Refaire</button><button type="button" class="bouton principal" id="rev-garder">Garder</button></div>
+  </div>
+</div>
+
+<!-- réglages : ton prénom, ton OS Copywriting -->
+<div id="panneau-reglages" class="modale" hidden>
+  <form class="modale-carte" id="form-reglages" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="reg-titre">
+    <header class="modale-tete">
+      <h2 id="reg-titre">Réglages</h2>
+      <button type="button" class="icone" id="reg-fermer" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <p class="reg-aide">Tes réglages restent sur ce Mac. Sans le dossier de ton OS Copywriting, l'app marche : il manque seulement «&nbsp;Ranger dans mon swipe&nbsp;».</p>
+    <label class="reg-champ">Ton prénom<input id="reg-prenom" maxlength="40" autocomplete="off" data-focus-initial></label>
+    <label class="reg-champ">Dossier de ton OS Copywriting<input id="reg-os" placeholder="/Users/toi/OS-Copywriting" autocomplete="off" spellcheck="false"></label>
+    <p class="reg-aide">C'est le dossier qui contient <code>CLAUDE.md</code> et <code>swipe</code>. Chaque analyse y est rangée dans <code>a-moi/swipe-vsl</code>, un dossier que les mises à jour de l'OS ne touchent jamais.</p>
+    <div class="reg-corbeille"><span id="reg-corbeille">Corbeille : …</span><button type="button" class="bouton petit fantome" id="reg-vider" hidden>Vider</button></div>
+    <p class="reg-aide">Ce que tu supprimes reste 7 jours dans la corbeille : « Annuler », juste après, le remet. « Vider » l'efface pour de bon.</p>
+    <p id="reg-message" class="reg-message" hidden></p>
+    <div class="enr-actions"><button type="submit" class="bouton principal" id="reg-enregistrer">Enregistrer</button></div>
+  </form>
+</div>
+
+<!-- menus flottants -->
+<div id="menu-selection" class="menu-flottant" hidden></div>
+<div id="popover" class="popover" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="/static/document.js"></script>
+<script src="/static/notes.js"></script>
+<script src="/static/confort.js"></script>
+<script src="/static/transcription-prises.js"></script>
+<script src="/static/enregistreur.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

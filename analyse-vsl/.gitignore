@@ -1,0 +1,9 @@
+# Tes analyses et tes réglages restent sur ton Mac
+data/
+reglages.json
+.env
+.venv/
+raccourci/icone.png
+__pycache__/
+.DS_Store
+*.tmp

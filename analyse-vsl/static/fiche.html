@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche VSL</title>
+<link rel="stylesheet" href="/static/page.css">
+<style>
+  @page { size: 794px 1123px; margin: 54px 0 58px; }
+  @page transcript { margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #1d2129; font: 13.5px/1.55 -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .fiche { padding: 0 64px; }
+  .sur { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #5b5bd6; }
+  h1 { font: 600 30px/1.18 "Iowan Old Style", "Charter", Georgia, serif; letter-spacing: -.01em; margin: 10px 0 10px; }
+  .infos { color: #6b7280; font-size: 12.5px; word-break: break-all; }
+  .infos a { color: inherit; }
+  .chiffres { display: flex; gap: 10px; margin: 20px 0 6px; flex-wrap: wrap; }
+  .chiffre { border: 1px solid #e5e7eb; border-radius: 10px; padding: 9px 14px; min-width: 120px; }
+  .chiffre b { display: block; font-size: 22px; line-height: 1.1; letter-spacing: -.02em; }
+  .chiffre span { color: #6b7280; font-size: 11.5px; }
+  h2 { font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #6b7280; margin: 34px 0 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb; break-after: avoid; }
+  .com { display: grid; grid-template-columns: 200px 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid #f0f1f3; break-inside: avoid; }
+  .com img { width: 200px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #111; display: block; }
+  .tc { font: 700 11.5px/1 ui-monospace, "SF Mono", Menlo, monospace; background: #eef0ff; color: #5b5bd6; padding: 4px 7px; border-radius: 6px; display: inline-block; }
+  .com-texte { font-size: 14.5px; font-weight: 550; margin: 8px 0 6px; white-space: pre-wrap; }
+  .dit { color: #6b7280; font-size: 12px; font-style: italic; margin: 0; }
+  .pass { padding: 12px 0; border-bottom: 1px solid #f0f1f3; break-inside: avoid; }
+  .pass-tete { display: flex; align-items: center; gap: 8px; color: #9ca3af; font-size: 11.5px; margin-bottom: 7px; }
+  .n { min-width: 19px; height: 19px; border-radius: 10px; background: #1d2129; color: #fff; font-size: 10.5px; font-weight: 700; display: inline-grid; place-items: center; padding: 0 5px; }
+  blockquote { margin: 0; padding: 2px 0 2px 12px; border-left: 3px solid var(--c); font: 14px/1.6 "Iowan Old Style", "Charter", Georgia, serif; }
+  blockquote mark { background: var(--fond); color: inherit; border-radius: 2px; padding: 1px 0; }
+  .pass-trad { margin: 6px 0 0 15px; color: #6b7280; font-size: 12px; }
+  .pass-trad b { font-weight: 700; font-size: 10px; letter-spacing: .06em; color: #9ca3af; margin-right: 4px; }
+  .pass-note { margin: 9px 0 0 15px; font-size: 14px; font-weight: 550; white-space: pre-wrap; }
+  .pass-note::before { content: "Ta note : "; color: #5b5bd6; font-weight: 700; }
+  .rien { color: #9ca3af; font-style: italic; }
+  .annexe p { color: #6b7280; margin: 0; }
+  .page { page: transcript; break-before: page; height: 1122px; }
+  .page .tc { all: unset; align-self: start; margin-top: 3px; font: 600 10.5px/1.7 ui-monospace, "SF Mono", Menlo, monospace; color: #8e95a1; }
+  @media screen {
+    body { background: #e9ebef; padding: 24px 0 60px; }
+    .fiche { background: #fff; width: 794px; margin: 0 auto; padding: 54px 64px 60px; box-shadow: 0 6px 22px rgba(16,24,40,.08); }
+    #pages .page { margin: 24px auto 0; box-shadow: 0 6px 22px rgba(16,24,40,.08); }
+  }
+</style>
+</head>
+<body>
+<main class="fiche" id="fiche"></main>
+<div id="pages"></div>
+<script src="/static/document.js"></script>
+<script src="/static/fiche.js"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rangement…</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235b5bd6'/><path d='M12 9.5v13l11-6.5z' fill='white'/></svg>">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  /* La page d'attente du bouton « Ranger dans mon swipe » : même carte que la progression d'une analyse. */
+  .progression { min-height: 100vh; }
+  .attente-titre { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.01em; line-height: 1.35; }
+  .attente-chemin { margin: 14px 0 0; padding: 8px 10px; border: 1px solid var(--bord); border-radius: 8px; background: var(--fond); color: var(--texte); font: 12.5px/1.45 ui-monospace, Menlo, monospace; word-break: break-all; user-select: all; }
+  .attente-chemin b { display: block; margin-bottom: 2px; color: var(--doux); font: 600 11.5px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
+  .etape.ko { color: var(--texte); }
+  .attente-lien { margin: 14px 0 0; font-size: 14px; }
+</style>
+</head>
+<body>
+<main class="progression">
+  <div class="progression-carte">
+    <div class="etape active" id="etape"><span class="rond"></span><h1 class="attente-titre" id="titre">Rangement dans mon swipe…</h1></div>
+    <p class="prog-detail" id="detail"></p>
+    <p class="prog-detail" id="consigne">Tu peux retourner dans l'app : cette page te dira quand c'est fini.</p>
+    <p class="attente-chemin" id="chemin" hidden><b>Fiche dans ton OS Copywriting</b><span id="chemin-texte"></span></p>
+  </div>
+</main>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const id = params.get("id") || "";
+  // L'app ne nous ouvre qu'APRÈS la réponse de « POST /ranger » : le serveur est alors déjà en train de ranger, donc
+  // tout état terminé qu'on lit ici est celui de CE rangement, jamais celui de la fois d'avant.
+  const EN_COURS = ["pdf", "resume", "fiche"];
+  const HORS_LIGNE = "L'app ne répond plus : double-clique sur l'icône Analyse VSL, puis reclique sur le bouton du swipe.";
+  const $ = (s) => document.querySelector(s);
+
+  function montrer({ etat, titre, detail = "", consigne = false, chemin = "" }) {
+    $("#etape").className = `etape ${etat}`;
+    $("#titre").textContent = titre;
+    $("#detail").textContent = detail;
+    $("#detail").hidden = !detail;
+    $("#consigne").hidden = !consigne;
+    $("#chemin").hidden = !chemin;
+    $("#chemin-texte").textContent = chemin;
+  }
+
+  // Rend true quand le suivi est terminé (la page affiche la fin), false tant que le rangement tourne.
+  function afficher(s) {
+    if (EN_COURS.includes(s.etape) || !s.etape) {
+      montrer({ etat: "active", titre: "Rangement dans mon swipe…", detail: s.detail ? `${s.detail}…` : "Démarrage…", consigne: true });
+      return false;
+    }
+    if (s.etape === "fini") {
+      montrer({ etat: "fait", titre: "La fiche est rangée dans ton OS Copywriting.", chemin: s.fiche && s.fiche.chemin || "" });
+      return true;
+    }
+    montrer({ etat: "ko", titre: "Le rangement a échoué.", detail: s.detail || "Reclique sur le bouton du swipe pour réessayer." });
+    return true;
+  }
+
+  async function lire() {
+    let fini = false;
+    try {
+      const r = await fetch(`/api/analyses/${encodeURIComponent(id)}`);
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 404) {
+        montrer({ etat: "ko", titre: "Le rangement ne peut pas être suivi.", detail: j.erreur || "Analyse introuvable." });
+        fini = true; // une analyse introuvable ne reviendra pas
+      } else if (!r.ok) { // 500 ou autre : l'app a buté un instant, on garde le message et on réessaie
+        montrer({ etat: "ko", titre: "L'app a eu un souci : nouvelle tentative…", detail: j.erreur || `Erreur ${r.status}` });
+      } else {
+        fini = afficher((j.meta && j.meta.swipe) || {});
+      }
+    } catch (e) { // la requête n'a pas abouti : on garde le message et on réessaie, l'app peut revenir
+      montrer({ etat: "ko", titre: HORS_LIGNE });
+    }
+    if (!fini) setTimeout(lire, 1500);
+  }
+
+  if (!/^[A-Za-z0-9_-]{1,120}$/.test(id)) {
+    montrer({ etat: "ko", titre: "Cette page ne sait pas quelle analyse suivre.", detail: "Ferme-la, puis reclique sur le bouton du swipe dans l'app." });
+  } else {
+    lire();
+  }
+})();
+</script>
+</body>
+</html>
